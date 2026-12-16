@@ -24,7 +24,13 @@ data class WifiNetworkInfo(
     val informationElements: String
 )
 
-data class MapInfo(val fileName: String, val width: Int, val height: Int)
+/** Dimensions always describe the stored pixels, before the viewer applies EXIF. */
+data class MapInfo(
+    val fileName: String,
+    val width: Int,
+    val height: Int,
+    val orientation: FloorPlanOrientation = FloorPlanOrientation.NORMAL
+)
 
 data class AppNote(
     val id: String,

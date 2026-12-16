@@ -393,16 +393,21 @@ class ProjectRepository(
         ).validate(projectDirectory)
         val mapFile = resolveProjectFile(projectDirectory, floor.mapRelativePath)
         require(mapFile.isFile) { "Project map is missing" }
-        return LocalSurveyFloor(
+        val loaded = LocalSurveyFloor(
             id = floor.id,
             name = floor.name,
             mapFile = mapFile,
-            mapInfo = MapInfo(floor.mapFileName, floor.mapWidth, floor.mapHeight),
+            mapInfo = MapInfo(
+                floor.mapFileName, floor.mapWidth, floor.mapHeight, FloorPlanImage.orientation(mapFile)
+            ),
             metersPerUnit = survey.metersPerUnit,
             scanPoints = survey.scanPoints,
             continuousScanSessions = survey.continuousScanSessions,
             notes = survey.notes.map { note -> note.toAppNote(projectDirectory) }
         )
+        // The next atomic survey save persists the transformed coordinates and flag together.
+        return if (survey.originalPixelCoordinates) loaded
+            else loaded.restoreOriginalPixels(floor.sourceMetersPerUnit)
     }
 
     private fun saveFloorLocked(
@@ -428,6 +433,7 @@ class ProjectRepository(
             )
         }
         val storedSurvey = StoredSurvey(
+                originalPixelCoordinates = true,
                 metersPerUnit = snapshot.metersPerUnit,
                 scanPoints = snapshot.scanPoints,
                 continuousScanSessions = snapshot.continuousScanSessions,
@@ -495,6 +501,7 @@ class ProjectRepository(
         }
         val surveyFile = File(floorDirectory, SURVEY_FILE)
         val storedSurvey = StoredSurvey(
+                originalPixelCoordinates = true,
                 metersPerUnit = imported.metersPerUnit,
                 scanPoints = imported.scanPoints,
                 continuousScanSessions = imported.continuousScanSessions,
@@ -551,11 +558,15 @@ class ProjectRepository(
         mapInput.use {
             BoundedIo.copyToFile(it, temporaryMap, MAX_MAP_BYTES, "The floor plan is too large")
         }
-        val imageInfo = readImageInfo(temporaryMap)
+        val original = readImageInfo(temporaryMap)
+        val prepared = FloorPlanImage.normalizeUpload(temporaryMap, original.extension, original.width, original.height)
+        require(prepared.length() in 1..MAX_MAP_BYTES) { "The floor plan is too large" }
+        val imageInfo = if (prepared == temporaryMap) original else readImageInfo(prepared)
         val mapFile = File(mapDirectory, "floor-plan.${imageInfo.extension}")
-        moveReplacing(temporaryMap, mapFile)
+        moveReplacing(prepared, mapFile)
+        if (prepared != temporaryMap) check(temporaryMap.delete()) { "Cannot remove the staged image" }
         val surveyFile = File(floorDirectory, SURVEY_FILE)
-        writeJsonAtomically(surveyFile, StoredSurvey())
+        writeJsonAtomically(surveyFile, StoredSurvey(originalPixelCoordinates = true))
         val cleanDisplayName = sanitizeDisplayName(displayName, "Floor plan.${imageInfo.extension}")
         return FloorManifest(
             id = floorId,
@@ -1018,6 +1029,7 @@ class ProjectRepository(
 
     @JsonModel
     private data class StoredSurvey(
+        val originalPixelCoordinates: Boolean = false,
         val metersPerUnit: Double? = null,
         val scanPoints: List<ScanPoint> = emptyList(),
         val continuousScanSessions: List<ContinuousScanSession> = emptyList(),

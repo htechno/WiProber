@@ -76,6 +76,10 @@ This is a debug-signed APK (`com.example.wiprober.debug`), not a production-sign
 4.  Projects are copied into app-owned storage, autosaved, and appear under **Recent projects** for later use. For an imported project, the complete original ESX is retained as an immutable source archive.
 5.  Use the three-dot action on a recent project to delete its complete local workspace. This is permanent and includes the retained source ESX, so export a copy first if needed.
 
+WiProber applies photo orientation when adding a floor plan. Rotated or mirrored photos are stored as upright PNGs when they fit the decoding budget. Larger photos and existing floor plans keep their original bytes. WiProber maps taps and markers to the stored pixels in both cases.
+
+If a previous version misplaced surveys on a rotated photo, open the **original local project** and export it again. WiProber corrects local points, routes and notes. Repeat **Scale** on any floor that lost its calibration because the old image axes were stretched. Opening a previously exported ESX keeps its imported surveys read-only.
+
 ### Stop-and-Go Mode (Default)
 1.  Open or create a project.
 2.  Tap on the map to scan. A **Red Dot** will appear.

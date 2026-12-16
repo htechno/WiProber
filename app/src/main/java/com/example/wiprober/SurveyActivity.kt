@@ -1048,7 +1048,8 @@ class SurveyActivity : AppCompatActivity() {
             sourceWidth = mapInfo.width,
             sourceHeight = mapInfo.height,
             drawableWidth = drawableWidth,
-            drawableHeight = drawableHeight
+            drawableHeight = drawableHeight,
+            orientation = mapInfo.orientation
         )
     }
 
