@@ -1,0 +1,45 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="22dp"
+        android:paddingVertical="8dp">
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="4dp"
+            android:hint="@string/ethernet_host">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/host" style="@style/EthernetField" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="4dp"
+            android:hint="@string/ethernet_ipv4">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/ipv4" style="@style/EthernetField" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="4dp"
+            android:hint="@string/ethernet_ipv6">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/ipv6" style="@style/EthernetField"
+                android:singleLine="false"
+                android:inputType="textUri|textMultiLine"
+                android:imeOptions="actionDone" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView style="@style/EthernetBody" android:text="@string/ethernet_fallback" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/resetTargets"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/ethernet_reset" />
+    </LinearLayout>
+</ScrollView>

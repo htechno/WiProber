@@ -20,6 +20,7 @@ Select a screenshot to view it at full resolution.
 *   **Interactive Floor Plan:** Load any image as a floor plan, with support for zoom and pan.
 *   **Local Project Hub:** Create a project, open an ESX file, or continue one of the most recently used local projects.
 *   **Wi-Fi Scanner (experimental):** Open a standalone monitor from Project Hub with connected RSSI history, channel-width diagrams, BSSID filters, and public Android network/IE details.
+*   **Ethernet diagnostics** runs from Project Hub without a project. Check the adapter, driver-reported link, addressing, gateways, IPv4, IPv6, DNS, HTTPS and TCP connection times on a selected wired network. See [Android capabilities, limitations and test results (Russian)](docs/ethernet-diagnostics.md).
 *   Open **iperf3** beside the scanner to run a TCP or UDP test against your own iperf3 server. Choose upload or reverse (download), duration, parallel streams and report interval. An empty or zero interval shows the final summary only. Edit the displayed command to run other iperf3 client options. Flags appended to the generated command stay in place when you change a field.
 *   **Project Status and Management:** Recent projects expose explicit loading/error states and a confirmed local-delete action. The survey screen shows active-floor counts and complete-project export results.
 *   **Multi-floor Projects:** Import every supported floor from an ESX archive, switch floors while surveying, and add new named floor plans.
@@ -86,7 +87,7 @@ If a previous version misplaced surveys on a rotated photo, open the **original 
 3.  Wait for the scan to finish. Repeat.
 
 ### Wi-Fi Scanner (experimental)
-1. Tap **Wi-Fi scanner** at the top right of Project Hub. No project is required.
+1. Tap the **Wi-Fi icon** at the top right of Project Hub. No project is required.
 2. **Disable Wi-Fi scan throttling** in Developer Options. This mode is blocked until throttling is off; the setup dialog links to Developer Options.
 3. Enable Wi-Fi and Location Services, and grant **Precise location** while using the app. Scans refresh automatically while this screen is visible. **Pause** freezes scans and signal history.
 4. Expand **Channel distribution** for 2.4/5/6 GHz rectangles showing channel width and RSSI. An 80+80 MHz network occupies two rectangles. Unsupported widths or missing centre frequencies are not guessed. The 5 GHz axis is split into 36–64 and 100–177, omitting the 68–96 gap. Filters apply to both the diagram and table.

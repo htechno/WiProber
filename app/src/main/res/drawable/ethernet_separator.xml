@@ -1,0 +1,4 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="?attr/colorOutlineVariant" />
+    <size android:height="1dp" />
+</shape>

@@ -92,6 +92,9 @@ class ProjectHubActivity : AppCompatActivity() {
     }
 
     private fun setupActions() {
+        binding.ethernetButton.setOnClickListener {
+            if (!isBusy) startActivity(Intent(this, EthernetActivity::class.java))
+        }
         binding.wifiMonitorButton.setOnClickListener {
             if (!isBusy) startActivity(Intent(this, WifiMonitorActivity::class.java))
         }
