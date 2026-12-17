@@ -1,47 +1,78 @@
 package com.example.wiprober
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Test
 
 class SurveyControlsPresenterTest {
-    @Test
-    fun stopAndGoShowsTapHintWithoutRouteAction() {
-        val presentation = presentSurveyControls(false, false, false, "0:00", "0 scans")
+    private val point = SurveyScreenState()
+    private val route = point.copy(scanMode = SurveyScanMode.CONTINUOUS)
+    private val position = SurveyCoordinate(12f, 20f)
 
-        assertEquals(R.string.scan_hint_stop_and_go, presentation.statusTextRes)
-        assertFalse(presentation.actionVisible)
+    @Test
+    fun stopAndGoShowsDirectToolsWithoutStatusOrRouteAction() {
+        val ui = presentSurveyControls(point)
+        assertTrue(ui.showMode)
+        assertTrue(ui.showQuickTools)
+        assertFalse(ui.showToolsMenu)
+        assertNull(ui.statusTextRes)
+        assertNull(ui.actionTextRes)
     }
 
     @Test
-    fun continuousIdleOffersExplicitStart() {
-        val presentation = presentSurveyControls(true, false, false, "0:00", "0 scans")
-
-        assertEquals(R.string.continuous_ready, presentation.statusTextRes)
-        assertEquals(R.string.start_route, presentation.actionTextRes)
-        assertEquals(R.drawable.ic_route_start, presentation.actionIconRes)
-        assertEquals(SurveyActionTone.PRIMARY, presentation.actionTone)
+    fun continuousReadyMovesToolsIntoMenuAndOffersStart() {
+        val ui = presentSurveyControls(route)
+        assertTrue(ui.showMode)
+        assertFalse(ui.showQuickTools)
+        assertTrue(ui.showToolsMenu)
+        assertNull(ui.statusTextRes)
+        assertEquals(R.string.start_route, ui.actionTextRes)
+        assertEquals(R.drawable.ic_route_start, ui.actionIconRes)
     }
 
     @Test
-    fun awaitingStartOffersCancellationAndMapInstruction() {
-        val presentation = presentSurveyControls(true, true, false, "0:00", "0 scans")
-
-        assertEquals(R.string.select_route_start, presentation.statusTextRes)
-        assertEquals(R.string.action_cancel_start, presentation.actionTextRes)
-        assertNull(presentation.actionIconRes)
+    fun awaitingStartReplacesModeAndToolsWithSelectionAndCancel() {
+        val ui = presentSurveyControls(route.copy(interaction = SurveyInteraction.AwaitingContinuousStart))
+        assertFalse(ui.showMode)
+        assertFalse(ui.showQuickTools)
+        assertFalse(ui.showToolsMenu)
+        assertEquals(R.string.select_route_start, ui.statusTextRes)
+        assertEquals(R.string.action_cancel_start, ui.actionTextRes)
+        assertNull(ui.actionIconRes)
     }
 
     @Test
-    fun activeRouteUsesSquareStopActionAndShowsProgress() {
-        val presentation = presentSurveyControls(true, false, true, "1:05", "7 scans")
+    fun settingsRoundTripKeepsTheRequestedLayout() {
+        for (step in ScanAccessStep.entries) {
+            val start = SurveyInteraction.AwaitingScanAccess(PendingScanRequest.ContinuousStart(position), step)
+            val scan = SurveyInteraction.AwaitingScanAccess(PendingScanRequest.StopAndGo(position), step)
+            assertEquals(SurveyControlsPresentation.SELECT_START, presentSurveyControls(route.copy(interaction = start)))
+            assertEquals(SurveyControlsPresentation.STOP_AND_GO, presentSurveyControls(point.copy(interaction = scan)))
+        }
+    }
 
-        assertTrue(presentation.actionVisible)
-        assertEquals(R.string.stop_route, presentation.actionTextRes)
-        assertEquals(R.drawable.ic_stop, presentation.actionIconRes)
-        assertEquals(SurveyActionTone.DESTRUCTIVE, presentation.actionTone)
-        assertEquals(listOf("1:05", "7 scans"), presentation.statusArguments)
+    @Test
+    fun trackingShowsTimerAndSquareStopRegardlessOfScanCount() {
+        val tracking = SurveyInteraction.ContinuousTracking(0L, listOf(position), 7)
+        val ui = presentSurveyControls(route.copy(interaction = tracking))
+        assertFalse(ui.showMode)
+        assertFalse(ui.showQuickTools)
+        assertFalse(ui.showToolsMenu)
+        assertEquals(R.string.continuous_tracking_status, ui.statusTextRes)
+        assertEquals(R.string.stop_route, ui.actionTextRes)
+        assertEquals(R.drawable.ic_stop, ui.actionIconRes)
+    }
+
+    @Test
+    fun noteAndScaleCanBeCancelledWithoutStartingARoute() {
+        val note = presentSurveyControls(route.copy(interaction = SurveyInteraction.NotePlacement))
+        val first = presentSurveyControls(point.copy(interaction = SurveyInteraction.Calibration(emptyList())))
+        val second = presentSurveyControls(point.copy(interaction = SurveyInteraction.Calibration(listOf(position))))
+        assertEquals(R.string.survey_place_note, note.statusTextRes)
+        assertEquals(R.string.survey_scale_first, first.statusTextRes)
+        assertEquals(R.string.survey_scale_second, second.statusTextRes)
+        for (ui in listOf(note, first, second)) {
+            assertFalse(ui.showMode)
+            assertEquals(R.string.action_cancel, ui.actionTextRes)
+        }
     }
 }

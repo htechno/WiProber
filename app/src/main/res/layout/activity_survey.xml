@@ -7,44 +7,57 @@
     android:layout_height="match_parent"
     tools:context=".SurveyActivity">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/surveyAppBar"
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/surveyToolbar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:elevation="4dp"
+        android:minHeight="56dp"
+        android:background="?attr/colorSurface"
+        android:elevation="2dp"
+        app:contentInsetStartWithNavigation="0dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        app:layout_constraintTop_toTopOf="parent"
+        app:navigationContentDescription="@string/action_back_projects"
+        app:navigationIcon="@drawable/ic_arrow_back">
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/surveyToolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorSurface"
-            app:navigationIcon="@drawable/ic_arrow_back"
-            app:title="@string/survey_screen_title" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/floorDropdownLayout"
-            style="@style/Widget.Material3.TextInputLayout.FilledBox.ExposedDropdownMenu"
+        <LinearLayout
+            android:id="@+id/floorDropdown"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="8dp"
-            android:hint="@string/floor_dropdown_label"
-            app:boxBackgroundColor="?attr/colorSurfaceContainer">
+            android:layout_gravity="start|center_vertical"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="6dp">
 
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/floorDropdown"
+            <TextView
+                android:id="@+id/surveyProjectTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:contentDescription="@string/cd_floor_dropdown"
-                android:inputType="none"
+                android:ellipsize="end"
                 android:maxLines="1"
-                android:singleLine="true" />
-        </com.google.android.material.textfield.TextInputLayout>
-    </com.google.android.material.appbar.AppBarLayout>
+                android:text="@string/survey_screen_title"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:id="@+id/surveyFloorName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawablePadding="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textSize="15sp"
+                app:drawableEndCompat="@drawable/ic_survey_expand"
+                app:drawableTint="?attr/colorOnSurface"
+                tools:text="Floor 1" />
+        </LinearLayout>
+    </com.google.android.material.appbar.MaterialToolbar>
 
     <com.github.chrisbanes.photoview.PhotoView
         android:id="@+id/mapImageView"
@@ -56,7 +69,7 @@
         app:layout_constraintBottom_toTopOf="@id/surveyDock"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/surveyAppBar" />
+        app:layout_constraintTop_toBottomOf="@id/surveyToolbar" />
 
     <com.example.wiprober.PointsOverlayView
         android:id="@+id/pointsOverlay"
@@ -67,123 +80,131 @@
         app:layout_constraintStart_toStartOf="@id/mapImageView"
         app:layout_constraintTop_toTopOf="@id/mapImageView" />
 
-    <com.google.android.material.card.MaterialCardView
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/surveyDock"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        app:cardElevation="6dp"
+        android:layout_height="56dp"
+        android:background="?attr/colorSurface"
+        android:elevation="3dp"
+        android:paddingHorizontal="10dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Large">
+        app:layout_constraintStart_toStartOf="parent">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/modeEnd"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="12dp">
+            app:layout_constraintGuide_percent="0.41" />
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/scanModeToggle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:checkedButton="@id/stopAndGoModeButton"
-                app:selectionRequired="true"
-                app:singleSelection="true">
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/actionStart"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.60" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/stopAndGoModeButton"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:text="@string/scan_mode_stop_and_go" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/scanModeButton"
+            style="@style/SurveyDockButton"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/modeEnd"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            android:text="@string/scan_mode_stop_and_go"
+            android:textColor="?attr/colorOnSecondaryContainer"
+            app:backgroundTint="?attr/colorSecondaryContainer"
+            app:icon="@drawable/ic_survey_expand"
+            app:iconGravity="textEnd"
+            app:iconTint="?attr/colorOnSecondaryContainer" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/continuousModeButton"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:text="@string/scan_mode_continuous" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            <TextView
-                android:id="@+id/surveyStatusText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:accessibilityLiveRegion="polite"
-                android:gravity="center"
-                android:minHeight="32dp"
-                android:text="@string/scan_hint_stop_and_go"
-                android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
-
-            <TextView
-                android:id="@+id/surveySummaryText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-                tools:text="2 points · 1 route · 3 notes" />
+        <LinearLayout
+            android:id="@+id/surveyQuickTools"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            app:layout_constraintStart_toEndOf="@id/modeEnd"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/continuousActionButton"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="4dp"
-                android:text="@string/start_route"
-                android:visibility="gone"
-                app:icon="@drawable/ic_route_start"
-                app:iconGravity="textStart"
-                tools:visibility="visible" />
+                android:id="@+id/undoButton"
+                style="@style/SurveyToolButton"
+                android:contentDescription="@string/cd_undo"
+                android:text="@string/action_undo"
+                app:icon="@drawable/ic_undo" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/addNoteButton"
+                style="@style/SurveyToolButton"
+                android:contentDescription="@string/cd_add_note"
+                android:text="@string/action_note"
+                app:icon="@drawable/ic_add_note" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/undoButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/cd_undo"
-                    android:text="@string/action_undo"
-                    app:icon="@drawable/ic_undo"
-                    app:iconGravity="textStart" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/addNoteButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/cd_add_note"
-                    android:text="@string/action_note"
-                    app:icon="@drawable/ic_add_note"
-                    app:iconGravity="textStart" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/scaleButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/cd_scale"
-                    android:text="@string/action_scale"
-                    app:icon="@drawable/ic_scale"
-                    app:iconGravity="textStart" />
-            </LinearLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/scaleButton"
+                style="@style/SurveyToolButton"
+                android:contentDescription="@string/cd_scale"
+                android:text="@string/action_scale"
+                app:icon="@drawable/ic_scale" />
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/surveyToolsButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/survey_tools"
+            android:scaleType="center"
+            android:tooltipText="@string/survey_tools"
+            android:visibility="gone"
+            app:layout_constraintStart_toEndOf="@id/modeEnd"
+            app:layout_constraintEnd_toStartOf="@id/actionStart"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:srcCompat="@drawable/ic_ethernet_tune"
+            app:tint="?attr/colorPrimary" />
+
+        <TextView
+            android:id="@+id/surveyStatusText"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/actionStart"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:drawablePadding="8dp"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:visibility="gone"
+            tools:text="Recording · 0:42" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/continuousActionButton"
+            style="@style/SurveyDockButton"
+            app:layout_constraintStart_toEndOf="@id/actionStart"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            android:textColor="@color/survey_action_foreground"
+            android:visibility="gone"
+            app:backgroundTint="@color/survey_action_background"
+            app:iconGravity="textStart"
+            app:iconTint="@color/survey_action_foreground"
+            tools:text="Start route" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <com.google.android.material.progressindicator.CircularProgressIndicator
         android:id="@+id/scanProgressBar"
+        android:contentDescription="@string/scan_in_progress"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:indeterminate="true"
@@ -197,6 +218,7 @@
 
     <FrameLayout
         android:id="@+id/projectOperationOverlay"
+        android:elevation="6dp"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:background="#99000000"
@@ -221,14 +243,14 @@
                 android:gravity="center"
                 android:minWidth="260dp"
                 android:orientation="vertical"
-                android:padding="24dp">
+                android:padding="20dp">
 
                 <com.google.android.material.progressindicator.CircularProgressIndicator
                     android:id="@+id/projectOperationProgress"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:indeterminate="true"
-                    app:indicatorSize="56dp"
+                    app:indicatorSize="48dp"
                     app:trackThickness="5dp" />
 
                 <TextView

@@ -12,6 +12,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -75,7 +77,8 @@ class ScanPermissionRecoveryInstrumentedTest {
                     ready
                 }
                 if (continuous) {
-                    onView(withId(R.id.continuousModeButton)).perform(click())
+                    onView(withId(R.id.scanModeButton)).perform(click())
+                    onView(withText(R.string.scan_mode_continuous)).inRoot(isPlatformPopup()).perform(click())
                     onView(withId(R.id.continuousActionButton)).perform(click())
                 }
                 onView(withId(R.id.mapImageView)).perform(click())

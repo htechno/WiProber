@@ -22,7 +22,7 @@ Select a screenshot to view it at full resolution.
 *   **Wi-Fi Scanner (experimental):** Open a standalone monitor from Project Hub with connected RSSI history, channel-width diagrams, BSSID filters, and public Android network/IE details.
 *   **Ethernet diagnostics** runs from Project Hub without a project. Check the adapter, driver-reported link, addressing, gateways, IPv4, IPv6, DNS, HTTPS and TCP connection times on a selected wired network. See [Android capabilities, limitations and test results (Russian)](docs/ethernet-diagnostics.md).
 *   Open **iperf3** beside the scanner to run a TCP or UDP test against your own iperf3 server. Choose upload or reverse (download), duration, parallel streams and report interval. An empty or zero interval shows the final summary only. Edit the displayed command to run other iperf3 client options. Flags appended to the generated command stay in place when you change a field.
-*   **Project Status and Management:** Recent projects expose explicit loading/error states and a confirmed local-delete action. The survey screen shows active-floor counts and complete-project export results.
+*   **Project Status and Management:** Recent projects expose explicit loading/error states and a confirmed local-delete action. The export result summarizes the complete project.
 *   **Multi-floor Projects:** Import every supported floor from an ESX archive, switch floors while surveying, and add new named floor plans.
 *   **Two Survey Modes:**
     *   **🔴 Stop-and-Go:** Tap a point, wait for a scan, move to the next point. High precision.
@@ -73,7 +73,7 @@ This is a debug-signed APK (`com.example.wiprober.debug`), not a production-sign
 ### Projects
 1.  On the start screen, tap **"New project"** and select the first floor-plan image, or tap **"Open ESX project"**.
 2.  A multi-floor ESX is imported as one project and initially opens on its first floor.
-3.  Use the anchored **Floor** dropdown on the survey screen to switch floors. Its last item, **Add floor…**, creates another named floor.
+3.  Tap the floor name below the project title to switch floors. The last menu item, **Add floor…**, creates another named floor.
 4.  Projects are copied into app-owned storage, autosaved, and appear under **Recent projects** for later use. For an imported project, the complete original ESX is retained as an immutable source archive.
 5.  Use the three-dot action on a recent project to delete its complete local workspace. This is permanent and includes the retained source ESX, so export a copy first if needed.
 
@@ -105,9 +105,9 @@ Details are a snapshot of the selected result: channel centres, capabilities, st
 
 ### Continuous Mode
 1.  **Disable Throttling:** Ensure "Wi-Fi scan throttling" is OFF in Developer Options.
-2.  Select **Continuous** in the bottom survey dock.
-3.  Tap **Start route**, then select the start point on the map.
-4.  Start walking. The app scans in the background.
+2.  Tap **Stop-and-Go** at the bottom left and select **Continuous**. The sliders button opens **Undo**, **Note**, and **Scale**.
+3.  Tap **Start route** at the bottom right, then select the start point on the map. **Cancel start** returns to the previous controls.
+4.  Start walking. The timer shows elapsed recording time while the app scans.
 5.  Tap again to mark a **Turn** (waypoint). A Magenta line follows your path.
 6.  Tap the red **Stop route** action to finish the path. The line turns green.
 

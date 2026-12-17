@@ -14,7 +14,7 @@
     <string name="cd_map_image">Floor Plan Map</string>
     <string name="cd_add_note">Add Note</string>
     <string name="cd_scale">Calibrate Scale</string>
-    <string name="cd_switch_mode">Switch Scan Mode</string>
+    <string name="cd_switch_mode">Switch scan mode, %1$s</string>
     <string name="cd_about">About App</string>
     <string name="cd_undo">Undo Last Action</string>
     <string name="cd_project_thumbnail">Floor plan thumbnail</string>
@@ -74,7 +74,7 @@
     <string name="scan_mode_stop_and_go">Stop-and-Go</string>
     <string name="scan_mode_continuous">Continuous</string>
     <string name="scan_hint_stop_and_go">Stop-and-Go: tap the map to scan at that point</string>
-    <string name="scan_hint_continuous">Continuous: tap the map to start a route; tap again at turns</string>
+    <string name="scan_hint_continuous">Continuous: press Start route, then tap the map at the start and at turns</string>
     <string name="floor_switch_busy">Finish or cancel the current scan before switching floors</string>
     <string name="floor_add_failed">Failed to add floor: %1$s</string>
     <string name="floor_switch_failed">Failed to switch floor: %1$s</string>
@@ -94,7 +94,6 @@
     <string name="project_name_required">Enter a project name</string>
     <string name="floor_name_required">Enter a floor name</string>
     <string name="survey_screen_title">Survey</string>
-    <string name="survey_floor_summary">%1$s · %2$s · %3$s</string>
     <string name="survey_map_accessibility">Floor plan %1$s. %2$s, %3$s, %4$s.</string>
     <plurals name="survey_point_count">
         <item quantity="one">%1$d point</item>
@@ -130,8 +129,11 @@
     <string name="action_open_settings">Open settings</string>
     <string name="action_wait">Wait</string>
     <string name="action_github">GitHub</string>
-    <string name="floor_dropdown_label">Floor</string>
-    <string name="cd_floor_dropdown">Select project floor</string>
+    <string name="cd_floor_dropdown">%1$s, %2$s. Select project floor</string>
+    <string name="survey_tools">Survey tools</string>
+    <string name="survey_place_note">Place note</string>
+    <string name="survey_scale_first">Scale · Point 1</string>
+    <string name="survey_scale_second">Scale · Point 2</string>
     <string name="add_floor_dropdown_item">＋ Add floor…</string>
     <string name="action_undo">Undo</string>
     <string name="action_note">Note</string>
@@ -139,22 +141,12 @@
     <string name="action_about">About WiProber</string>
     <string name="start_route">Start route</string>
     <string name="stop_route">Stop route</string>
-    <string name="select_route_start">Tap the map to select the route start</string>
+    <string name="select_route_start">Select start</string>
     <string name="continuous_ready">Press Start route, then select the start point on the map</string>
-    <string name="continuous_tracking_status">Recording · %1$s · %2$s</string>
-    <plurals name="scan_count">
-        <item quantity="one">%1$d scan</item>
-        <item quantity="other">%1$d scans</item>
-    </plurals>
+    <string name="continuous_tracking_status">Recording · %1$s</string>
     <string name="continuous_elapsed">%1$d:%2$02d</string>
-    <string name="waypoint_added">Route turn added</string>
     <string name="action_cancel_start">Cancel start</string>
     <string name="scan_in_progress">Scanning Wi-Fi…</string>
-    <string name="scan_completed">Scan complete · %1$s</string>
-    <plurals name="network_count">
-        <item quantity="one">%1$d network</item>
-        <item quantity="other">%1$d networks</item>
-    </plurals>
     <string name="scan_failed">Wi-Fi scan failed</string>
     <string name="continuous_stopped_wifi_disabled">Wi-Fi was disabled. Continuous route recording stopped.</string>
     <string name="continuous_stopped_scan_unavailable">Wi-Fi scanning became unavailable. Continuous route recording stopped.</string>
