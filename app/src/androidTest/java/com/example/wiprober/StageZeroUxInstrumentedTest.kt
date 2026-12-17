@@ -6,8 +6,18 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.View
+import android.widget.TextView
 import androidx.core.content.FileProvider
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -23,7 +33,7 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class StageZeroUxInstrumentedTest {
     private lateinit var context: Context
-    private val createdProjectIds = mutableListOf<String>()
+    private val createdProjectIds = mutableSetOf<String>()
 
     @Before
     fun setUp() {
@@ -100,73 +110,124 @@ class StageZeroUxInstrumentedTest {
             .putExtra(SurveyActivity.EXTRA_PROJECT_ID, summary.id)
 
         ActivityScenario.launch<SurveyActivity>(intent).use { scenario ->
-            var ready = false
-            repeat(50) {
-                scenario.onActivity { activity ->
-                    ready = activity.findViewById<android.widget.AutoCompleteTextView>(R.id.floorDropdown)
-                        .text.toString() == "Floor 2" &&
-                        activity.findViewById<android.view.View>(R.id.surveyDock).height > 0
-                }
-                if (ready) return@repeat
-                SystemClock.sleep(100)
-            }
-            assertTrue("Survey screen did not finish loading", ready)
+            waitForFloor(scenario, "Floor 2")
             scenario.onActivity { activity ->
-                assertEquals(
-                    "UI project",
-                    activity.findViewById<com.google.android.material.appbar.MaterialToolbar>(
-                        R.id.surveyToolbar
-                    ).title
-                )
-                assertEquals(
-                    activity.getString(R.string.scan_hint_stop_and_go),
-                    activity.findViewById<android.widget.TextView>(R.id.surveyStatusText).text
-                )
-                assertEquals(
-                    activity.getString(
-                        R.string.survey_floor_summary,
-                        activity.resources.getQuantityString(R.plurals.survey_point_count, 0, 0),
-                        activity.resources.getQuantityString(R.plurals.survey_route_count, 0, 0),
-                        activity.resources.getQuantityString(R.plurals.survey_note_count, 0, 0)
-                    ),
-                    activity.findViewById<android.widget.TextView>(R.id.surveySummaryText).text
-                )
-                assertEquals(
-                    android.view.View.GONE,
-                    activity.findViewById<android.view.View>(R.id.projectOperationOverlay).visibility
-                )
-                val floorDropdown = activity.findViewById<android.widget.AutoCompleteTextView>(
-                    R.id.floorDropdown
-                )
-                assertEquals(3, floorDropdown.adapter.count)
-                assertEquals("Floor 1", floorDropdown.adapter.getItem(0))
-                assertEquals("Floor 2", floorDropdown.adapter.getItem(1))
-                assertEquals(
-                    activity.getString(R.string.add_floor_dropdown_item),
-                    floorDropdown.adapter.getItem(2)
-                )
-                assertEquals(
-                    android.view.View.VISIBLE,
-                    activity.findViewById<android.view.View>(R.id.surveyDock).visibility
-                )
-                assertEquals(
-                    android.view.View.VISIBLE,
-                    activity.findViewById<android.view.View>(R.id.stopAndGoModeButton).visibility
-                )
-                assertEquals(
-                    android.view.View.VISIBLE,
-                    activity.findViewById<android.view.View>(R.id.continuousModeButton).visibility
-                )
-                assertEquals(
-                    android.view.View.VISIBLE,
-                    activity.findViewById<android.view.View>(R.id.addNoteButton).visibility
-                )
-                assertEquals(
-                    android.view.View.VISIBLE,
-                    activity.findViewById<android.view.View>(R.id.scaleButton).visibility
-                )
+                val toolbar = activity.findViewById<View>(R.id.surveyToolbar)
+                val dock = activity.findViewById<View>(R.id.surveyDock)
+                val map = activity.findViewById<View>(R.id.mapImageView)
+                val overlay = activity.findViewById<View>(R.id.pointsOverlay)
+                val density = activity.resources.displayMetrics.density
+                assertEquals("UI project", activity.findViewById<TextView>(R.id.surveyProjectTitle).text.toString())
+                if (activity.resources.configuration.fontScale <= 1f) {
+                    assertEquals(56f, toolbar.height / density, 1f)
+                }
+                assertEquals(56f, dock.height / density, 1f)
+                assertEquals(toolbar.bottom, map.top)
+                assertEquals(dock.top, map.bottom)
+                assertEquals(map.top, overlay.top)
+                assertEquals(map.height, overlay.height)
+                assertTrue(map.contentDescription.contains("Floor 2"))
+                assertEquals(View.GONE, activity.findViewById<View>(R.id.surveyStatusText).visibility)
+                assertEquals(View.GONE, activity.findViewById<View>(R.id.continuousActionButton).visibility)
+                assertEquals(View.GONE, activity.findViewById<View>(R.id.surveyToolsButton).visibility)
+                for (id in listOf(R.id.scanModeButton, R.id.undoButton, R.id.addNoteButton, R.id.scaleButton)) {
+                    val button = activity.findViewById<View>(id)
+                    assertTrue(button.isShown)
+                    assertTrue(button.width / density >= 47.5f && button.height / density >= 47.5f)
+                }
+            }
+            onView(withId(R.id.floorDropdown)).perform(click())
+            onView(withText(R.string.add_floor_dropdown_item)).inRoot(isPlatformPopup()).check(matches(isDisplayed()))
+            onView(withText("Floor 2")).inRoot(isPlatformPopup()).check(matches(isDisplayed()))
+            onView(withText("Floor 1")).inRoot(isPlatformPopup()).perform(click())
+            waitForFloor(scenario, "Floor 1")
+        }
+    }
+
+    @Test
+    fun routeActionStaysInPlaceThroughCancelRecreationAndRecording() {
+        val summary = ProjectRepository(context).createNewProject(
+            ByteArrayInputStream(pngBytes()), "route.png", "Route project", "Test floor"
+        )
+        trackTestProject(summary.id)
+        val intent = Intent(context, SurveyActivity::class.java)
+            .putExtra(SurveyActivity.EXTRA_PROJECT_ID, summary.id)
+        ActivityScenario.launch<SurveyActivity>(intent).use { scenario ->
+            waitForFloor(scenario, "Test floor")
+            var height = 0
+            var actionLeft = 0
+            fun checkAction(label: Int, status: Boolean) {
+                onView(withId(R.id.continuousActionButton)).check(matches(withText(label)))
+                scenario.onActivity { activity ->
+                    val action = activity.findViewById<View>(R.id.continuousActionButton)
+                    assertTrue(action.isShown && action.isEnabled)
+                    assertEquals(label == R.string.stop_route, action.isActivated)
+                    if (label == R.string.stop_route) {
+                        val timer = activity.findViewById<TextView>(R.id.surveyStatusText)
+                        assertTrue(timer.text.contains(":"))
+                        assertTrue(timer.compoundDrawablesRelative[0] != null)
+                    }
+                    assertEquals(height, activity.findViewById<View>(R.id.mapImageView).height)
+                    assertEquals(status, activity.findViewById<View>(R.id.surveyStatusText).isShown)
+                    assertEquals(!status, activity.findViewById<View>(R.id.scanModeButton).isShown)
+                    assertEquals(!status, activity.findViewById<View>(R.id.surveyToolsButton).isShown)
+                    assertEquals(!status, activity.findViewById<View>(R.id.floorDropdown).isEnabled)
+                    if (actionLeft == 0) actionLeft = action.left
+                    assertEquals(actionLeft, action.left)
+                    assertTrue(actionLeft > activity.findViewById<View>(R.id.surveyDock).width / 2)
+                }
+            }
+            scenario.onActivity {
+                height = it.findViewById<View>(R.id.mapImageView).height
+                // Exercise rendering independently of the phone's Wi-Fi and permission settings.
+                ViewModelProvider(it)[MainViewModel::class.java].setScanMode(SurveyScanMode.CONTINUOUS)
+            }
+            checkAction(R.string.start_route, false)
+            onView(withId(R.id.surveyToolsButton)).perform(click())
+            onView(withText(R.string.action_note)).inRoot(isPlatformPopup()).perform(click())
+            checkAction(R.string.action_cancel, true)
+            onView(withId(R.id.continuousActionButton)).perform(click())
+            checkAction(R.string.start_route, false)
+            onView(withId(R.id.continuousActionButton)).perform(click())
+            checkAction(R.string.action_cancel_start, true)
+            onView(withId(R.id.continuousActionButton)).perform(click())
+            checkAction(R.string.start_route, false)
+            onView(withId(R.id.continuousActionButton)).perform(click())
+            scenario.recreate()
+            waitForFloor(scenario, "Test floor")
+            checkAction(R.string.action_cancel_start, true)
+            scenario.onActivity {
+                val model = ViewModelProvider(it)[MainViewModel::class.java]
+                assertTrue(model.requestContinuousStart(1f, 1f))
+                assertEquals(StartedScanAction.Continuous, model.grantPendingScanAccess())
+            }
+            checkAction(R.string.stop_route, true)
+            onView(withId(R.id.mapImageView)).perform(click())
+            onView(withId(R.id.continuousActionButton)).perform(click())
+            checkAction(R.string.start_route, false)
+            onView(withId(R.id.scanModeButton)).perform(click())
+            onView(withText(R.string.scan_mode_stop_and_go)).inRoot(isPlatformPopup()).perform(click())
+            onView(withId(R.id.surveyQuickTools)).check(matches(isDisplayed()))
+            scenario.onActivity {
+                val state = ViewModelProvider(it)[MainViewModel::class.java].screenState.value
+                assertEquals(SurveyScanMode.STOP_AND_GO, state.scanMode)
+                assertTrue(state.continuousScanSessions.single().waypoints.size >= 3)
             }
         }
+    }
+
+    private fun waitForFloor(scenario: ActivityScenario<SurveyActivity>, name: String) {
+        repeat(80) {
+            var loaded = false
+            scenario.onActivity {
+                loaded = it.findViewById<TextView>(R.id.surveyFloorName).text.toString() == name &&
+                    it.findViewById<View>(R.id.projectOperationOverlay).visibility == View.GONE &&
+                    it.findViewById<View>(R.id.surveyDock).height > 0
+            }
+            if (loaded) return
+            SystemClock.sleep(100)
+        }
+        error("Survey did not load floor $name")
     }
 
     @Test
@@ -183,15 +244,7 @@ class StageZeroUxInstrumentedTest {
             .putExtra(SurveyActivity.EXTRA_PROJECT_ID, summary.id)
 
         ActivityScenario.launch<SurveyActivity>(intent).use { scenario ->
-            var loaded = false
-            repeat(50) {
-                scenario.onActivity { activity ->
-                    loaded = activity.findViewById<android.view.View>(R.id.projectOperationOverlay)
-                        .visibility == android.view.View.GONE
-                }
-                if (!loaded) SystemClock.sleep(100)
-            }
-            assertTrue("Survey screen did not finish loading", loaded)
+            waitForFloor(scenario, "Floor")
 
             scenario.onActivity { activity ->
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -241,8 +294,12 @@ class StageZeroUxInstrumentedTest {
     private fun cleanupTrackedTestProjects() {
         val preferences = context.getSharedPreferences(TEST_STATE_PREFERENCES, Context.MODE_PRIVATE)
         val projectIds = createdProjectIds + preferences.getStringSet(TEST_PROJECT_IDS, emptySet()).orEmpty()
+        val repository = ProjectRepository(context)
         projectIds.forEach { projectId ->
-            File(context.filesDir, "projects/$projectId").deleteRecursively()
+            // SurveyActivity.onStop can still be saving. Use the same storage lock as the save.
+            val workspace = File(context.filesDir, "projects/$projectId")
+            if (workspace.isDirectory) repository.deleteProject(projectId)
+            check(!workspace.exists()) { "Test workspace still exists after cleanup: $projectId" }
         }
         createdProjectIds.clear()
         preferences.edit().remove(TEST_PROJECT_IDS).commit()

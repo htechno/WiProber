@@ -1,9 +1,7 @@
 package com.example.wiprober
 
-import android.content.res.ColorStateList
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,7 +10,6 @@ import android.text.InputType
 import android.util.Log
 import android.view.View
 import android.widget.Button
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.Toast
@@ -21,6 +18,7 @@ import androidx.activity.addCallback
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -31,7 +29,6 @@ import coil.load
 import com.example.wiprober.databinding.ActivitySurveyBinding
 import com.example.wiprober.databinding.DialogFloorNameBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.color.MaterialColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -44,6 +41,7 @@ import java.io.File
 class SurveyActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySurveyBinding
+    private lateinit var controls: SurveyControls
     private val viewModel: MainViewModel by viewModels()
     private val projectRepository by lazy { ProjectRepository(applicationContext) }
     private val noteImageMetadataReader by lazy { NoteImageMetadataReader(contentResolver) }
@@ -89,6 +87,7 @@ class SurveyActivity : AppCompatActivity() {
         currentMapUri = savedInstanceState?.getString(STATE_CURRENT_MAP_URI)?.let(Uri::parse)
         binding = ActivitySurveyBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        controls = SurveyControls(binding)
 
         setupWindowInsets()
         setupWorkspaceChrome()
@@ -246,12 +245,6 @@ class SurveyActivity : AppCompatActivity() {
                     val pointCount = quantityString(R.plurals.survey_point_count, summary.stopAndGoPoints)
                     val routeCount = quantityString(R.plurals.survey_route_count, summary.continuousRoutes)
                     val noteCount = quantityString(R.plurals.survey_note_count, summary.notes)
-                    binding.surveySummaryText.text = getString(
-                        R.string.survey_floor_summary,
-                        pointCount,
-                        routeCount,
-                        noteCount
-                    )
                     val floorName = availableFloors
                         .firstOrNull { it.id == currentFloorId }
                         ?.name
@@ -263,15 +256,6 @@ class SurveyActivity : AppCompatActivity() {
                         routeCount,
                         noteCount
                     )
-
-                    val expectedModeButton = if (state.scanMode == SurveyScanMode.CONTINUOUS) {
-                        R.id.continuousModeButton
-                    } else {
-                        R.id.stopAndGoModeButton
-                    }
-                    if (binding.scanModeToggle.checkedButtonId != expectedModeButton) {
-                        binding.scanModeToggle.check(expectedModeButton)
-                    }
 
                     if (!previous.isTracking && state.isTracking) startTrackingStatusTicker()
                     if (previous.isTracking && !state.isTracking) trackingStatusJob?.cancel()
@@ -303,7 +287,6 @@ class SurveyActivity : AppCompatActivity() {
                         viewModel.consumeLastUndoneAction()
                     }
 
-                    updateSurveyModeUi(state)
                     updateButtonStates(state)
                     if (surveyChanged) scheduleProjectSave()
                     previous = state
@@ -330,55 +313,69 @@ class SurveyActivity : AppCompatActivity() {
                 else -> false
             }
         }
-        binding.floorDropdown.setOnItemClickListener { _, _, position, _ ->
-            val activeFloor = availableFloors.firstOrNull { it.id == currentFloorId }
-            if (position == availableFloors.size) {
-                activeFloor?.let { binding.floorDropdown.setText(it.name, false) }
-                if (canChangeFloor() && viewModel.beginProjectOperation(ProjectOperation.FLOOR_MAP_SELECTION)) {
-                    androidCoordinator.selectFloorMap()
+        binding.floorDropdown.setOnClickListener { anchor ->
+            PopupMenu(this, anchor).apply {
+                availableFloors.forEach { floor ->
+                    menu.add(floor.name).apply {
+                        isCheckable = true
+                        isChecked = floor.id == currentFloorId
+                        setOnMenuItemClickListener {
+                            if (floor.id != currentFloorId) switchFloor(floor.id)
+                            true
+                        }
+                    }
                 }
-            } else {
-                val floor = availableFloors.getOrNull(position) ?: return@setOnItemClickListener
-                if (floor.id != currentFloorId && canChangeFloor()) switchFloor(floor.id)
+                menu.add(R.string.add_floor_dropdown_item).setOnMenuItemClickListener {
+                    if (canChangeFloor() && viewModel.beginProjectOperation(ProjectOperation.FLOOR_MAP_SELECTION)) {
+                        androidCoordinator.selectFloorMap()
+                    }
+                    true
+                }
+                show()
             }
         }
     }
 
+    private fun selectScanMode(mode: SurveyScanMode) {
+        val state = viewModel.screenState.value
+        if (state.isBusy || state.scanMode == mode) return
+        if (mode == SurveyScanMode.CONTINUOUS && androidCoordinator.isScanThrottlingEnabled()) {
+            showThrottlingBlockDialog()
+            return
+        }
+        if (viewModel.setScanMode(mode)) {
+            val hint = when (mode) {
+                SurveyScanMode.CONTINUOUS -> R.string.scan_hint_continuous
+                SurveyScanMode.STOP_AND_GO -> R.string.scan_hint_stop_and_go
+            }
+            Toast.makeText(this, hint, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun setupClickListeners() {
-        binding.scaleButton.setOnClickListener { viewModel.enterCalibrationMode() }
-        binding.addNoteButton.setOnClickListener { viewModel.beginNotePlacement() }
-        binding.undoButton.setOnClickListener { viewModel.undoLastAction() }
+        controls.bind(
+            onMode = ::selectScanMode,
+            onScale = { viewModel.enterCalibrationMode() },
+            onNote = { viewModel.beginNotePlacement() },
+            onUndo = { viewModel.undoLastAction() }
+        )
         binding.closeProjectButton.setOnClickListener { finish() }
         binding.retryProjectButton.setOnClickListener {
             currentProjectId?.let(::loadProject)
         }
 
-        binding.scanModeToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            if (checkedId == R.id.continuousModeButton) {
-                if (androidCoordinator.isScanThrottlingEnabled()) {
-                    binding.scanModeToggle.check(R.id.stopAndGoModeButton)
-                    showThrottlingBlockDialog()
-                } else {
-                    viewModel.setScanMode(SurveyScanMode.CONTINUOUS)
-                    Toast.makeText(this, R.string.scan_hint_continuous, Toast.LENGTH_SHORT).show()
-                }
-            } else {
-                viewModel.setScanMode(SurveyScanMode.STOP_AND_GO)
-                Toast.makeText(this, R.string.scan_hint_stop_and_go, Toast.LENGTH_SHORT).show()
-            }
-        }
-
         binding.continuousActionButton.setOnClickListener {
-            val state = viewModel.screenState.value
-            if (state.isTracking) {
-                continuousScanLoopJob?.cancel()
-                continuousScanLoopJob = null
-                viewModel.stopContinuousTrack(lastTouchX, lastTouchY)
-            } else if (state.interaction is SurveyInteraction.AwaitingContinuousStart) {
-                viewModel.cancelContinuousStart()
-            } else {
-                viewModel.armContinuousStart()
+            when (viewModel.screenState.value.interaction) {
+                is SurveyInteraction.ContinuousTracking -> {
+                    continuousScanLoopJob?.cancel()
+                    continuousScanLoopJob = null
+                    viewModel.stopContinuousTrack(lastTouchX, lastTouchY)
+                }
+                SurveyInteraction.AwaitingContinuousStart -> viewModel.cancelContinuousStart()
+                SurveyInteraction.NotePlacement -> viewModel.finishNotePlacement()
+                is SurveyInteraction.Calibration -> viewModel.clearCalibration()
+                SurveyInteraction.Idle -> viewModel.armContinuousStart()
+                else -> Unit
             }
         }
 
@@ -436,20 +433,11 @@ class SurveyActivity : AppCompatActivity() {
 
     //<editor-fold desc="UI & State Logic">
     private fun updateButtonStates(state: SurveyScreenState = viewModel.screenState.value) {
-        val hasActions = state.actionHistory.isNotEmpty()
         val hasMap = state.hasMap && isProjectReady
-        val idle = state.interaction is SurveyInteraction.Idle
-        val continuousActionAvailable = state.interaction is SurveyInteraction.Idle ||
-            state.interaction is SurveyInteraction.AwaitingContinuousStart || state.isTracking
-
-        binding.surveyToolbar.menu.findItem(R.id.action_export_esx)?.isEnabled = hasMap && idle
-        binding.undoButton.isEnabled = hasActions && idle
-        binding.scaleButton.isEnabled = hasMap && idle
-        binding.addNoteButton.isEnabled = hasMap && idle
-        binding.scanModeToggle.isEnabled = hasMap && idle
-        binding.floorDropdown.isEnabled = hasMap && idle
-        binding.continuousActionButton.isEnabled = hasMap && continuousActionAvailable
-        binding.surveyDock.alpha = if (hasMap) 1f else 0.6f
+        val canEdit = hasMap && !state.isBusy
+        binding.surveyToolbar.menu.findItem(R.id.action_export_esx)?.isEnabled = canEdit
+        binding.floorDropdown.isEnabled = canEdit
+        controls.render(state, hasMap)
     }
 
     private fun requestProjectExport() {
@@ -586,71 +574,11 @@ class SurveyActivity : AppCompatActivity() {
         binding.projectOperationErrorActions.visibility = View.GONE
     }
 
-    private fun updateSurveyModeUi(state: SurveyScreenState = viewModel.screenState.value) {
-        if (state.interaction is SurveyInteraction.StopAndGoScanning) {
-            binding.surveyStatusText.setText(R.string.scan_in_progress)
-            binding.continuousActionButton.visibility = View.GONE
-            return
-        }
-        val elapsed = viewModel.activeContinuousElapsedMillis()
-        val elapsedLabel = getString(
-            R.string.continuous_elapsed,
-            elapsed / 60_000L,
-            (elapsed / 1_000L) % 60L
-        )
-        val presentation = presentSurveyControls(
-            isContinuous = state.scanMode == SurveyScanMode.CONTINUOUS,
-            isAwaitingContinuousStart = state.interaction is SurveyInteraction.AwaitingContinuousStart,
-            isTracking = state.isTracking,
-            elapsedLabel = elapsedLabel,
-            scanCountLabel = quantityString(R.plurals.scan_count, state.activeContinuousScanCount)
-        )
-        binding.surveyStatusText.text = getString(
-            presentation.statusTextRes,
-            *presentation.statusArguments.toTypedArray()
-        )
-        binding.continuousActionButton.visibility = if (presentation.actionVisible) View.VISIBLE else View.GONE
-        presentation.actionTextRes?.let(binding.continuousActionButton::setText)
-        presentation.actionIconRes?.let(binding.continuousActionButton::setIconResource)
-            ?: run { binding.continuousActionButton.icon = null }
-        if (presentation.actionTone == SurveyActionTone.DESTRUCTIVE) {
-            applyDestructiveContinuousActionColors()
-        } else {
-            applyPrimaryContinuousActionColors()
-        }
-    }
-
-    private fun applyDestructiveContinuousActionColors() {
-        binding.continuousActionButton.backgroundTintList = ColorStateList.valueOf(
-            MaterialColors.getColor(this, com.google.android.material.R.attr.colorError, Color.RED)
-        )
-        val foreground = MaterialColors.getColor(
-            this,
-            com.google.android.material.R.attr.colorOnError,
-            Color.WHITE
-        )
-        binding.continuousActionButton.setTextColor(foreground)
-        binding.continuousActionButton.iconTint = ColorStateList.valueOf(foreground)
-    }
-
-    private fun applyPrimaryContinuousActionColors() {
-        binding.continuousActionButton.backgroundTintList = ColorStateList.valueOf(
-            MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.BLUE)
-        )
-        val foreground = MaterialColors.getColor(
-            this,
-            com.google.android.material.R.attr.colorOnPrimary,
-            Color.WHITE
-        )
-        binding.continuousActionButton.setTextColor(foreground)
-        binding.continuousActionButton.iconTint = ColorStateList.valueOf(foreground)
-    }
-
     private fun startTrackingStatusTicker() {
         trackingStatusJob?.cancel()
         trackingStatusJob = lifecycleScope.launch {
             while (viewModel.screenState.value.isTracking) {
-                updateSurveyModeUi()
+                controls.updateTimer(viewModel.activeContinuousElapsedMillis())
                 delay(1_000L)
             }
         }
@@ -724,7 +652,6 @@ class SurveyActivity : AppCompatActivity() {
         val state = viewModel.screenState.value
         if (state.isTracking) {
             viewModel.addContinuousWaypoint(x, y)
-            Toast.makeText(this, R.string.waypoint_added, Toast.LENGTH_SHORT).show()
         } else if (viewModel.requestContinuousStart(x, y)) {
             androidCoordinator.ensureWifiScanAccess()
         }
@@ -821,7 +748,6 @@ class SurveyActivity : AppCompatActivity() {
 
     private fun scanWifi() {
         if (stopAndGoScanJob?.isActive == true) return
-        binding.surveyStatusText.setText(R.string.scan_in_progress)
         updateButtonStates()
         binding.scanProgressBar.visibility = View.VISIBLE
         val scanJob = lifecycleScope.launch {
@@ -829,15 +755,10 @@ class SurveyActivity : AppCompatActivity() {
                 is WifiScanOutcome.Success -> {
                     val wifiInfoList = mapScanResults(outcome.results)
                     viewModel.completeStopAndGoScan(wifiInfoList)
-                    binding.surveyStatusText.text = getString(
-                        R.string.scan_completed,
-                        quantityString(R.plurals.network_count, outcome.results.size)
-                    )
                 }
 
                 is WifiScanOutcome.Failure -> {
                     viewModel.failStopAndGoScan()
-                    binding.surveyStatusText.setText(R.string.scan_failed)
                     val message = when (outcome.reason) {
                         WifiScanFailureReason.WIFI_DISABLED -> R.string.wifi_not_enabled
                         WifiScanFailureReason.PERMISSION_DENIED -> R.string.permissions_required
@@ -848,7 +769,6 @@ class SurveyActivity : AppCompatActivity() {
 
                 is WifiScanOutcome.Cancelled -> {
                     viewModel.failStopAndGoScan()
-                    binding.surveyStatusText.setText(R.string.scan_hint_stop_and_go)
                 }
             }
             binding.scanProgressBar.visibility = View.GONE
@@ -1238,7 +1158,6 @@ class SurveyActivity : AppCompatActivity() {
         currentProjectTitle = project.title
         currentFloorId = project.activeFloorId
         availableFloors = project.floors.map { FloorOption(it.id, it.name) }
-        binding.surveyToolbar.title = project.title
         renderFloorDropdown(project.activeFloorId)
         val floor = project.activeFloor
         currentMapUri = Uri.fromFile(floor.mapFile)
@@ -1312,19 +1231,16 @@ class SurveyActivity : AppCompatActivity() {
             )
         }
         binding.mapImageView.maximumScale = 10.0f
-        binding.surveyToolbar.title = currentProjectTitle.ifBlank { getString(R.string.survey_screen_title) }
         currentFloorId?.let(::renderFloorDropdown)
         return true
     }
 
     private fun renderFloorDropdown(activeFloorId: String) {
-        val labels = availableFloors.map(FloorOption::name) + getString(R.string.add_floor_dropdown_item)
-        binding.floorDropdown.setAdapter(
-            ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
-        )
-        availableFloors.firstOrNull { it.id == activeFloorId }?.let { active ->
-            binding.floorDropdown.setText(active.name, false)
-        }
+        val title = currentProjectTitle.ifBlank { getString(R.string.survey_screen_title) }
+        val floor = availableFloors.firstOrNull { it.id == activeFloorId } ?: return
+        binding.surveyProjectTitle.text = title
+        binding.surveyFloorName.text = floor.name
+        binding.floorDropdown.contentDescription = getString(R.string.cd_floor_dropdown, title, floor.name)
     }
 
     private fun scheduleProjectSave() {
