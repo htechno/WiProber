@@ -1,0 +1,3 @@
+The survey map now fills about 85% of the app area in portrait, up from 58% on our test phone. Start and stop routes from the bottom bar.
+Open Wi-Fi Scanner to track signal strength and roaming, run iperf3 throughput tests, or check a wired connection with Ethernet diagnostics.
+Survey points, routes and notes now stay aligned on rotated and mirrored floor plans.

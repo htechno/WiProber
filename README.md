@@ -4,7 +4,7 @@
 
 This project was born out of the need for a simple, mobile-first tool for network engineers and enthusiasts to perform quick on-site surveys without expensive, proprietary hardware.
 
-Version **3.0.0** requires **Android 11 (API 30) or newer**. It adds a project hub, recent projects, multi-floor surveying, and ESX import that preserves original archive contents while adding new surveys.
+Version **3.1.0** requires **Android 11 (API 30) or newer**. It gives the survey map more room and adds three tools you can open from Project Hub without a project. Use Wi-Fi Scanner to monitor roaming, iperf3 to measure throughput, and Ethernet diagnostics to check a wired connection.
 
 ## Screenshots
 
@@ -62,11 +62,13 @@ This is a non-commercial, open-source project. Please be aware of the following 
 
 ### Building an APK on GitHub
 
-Open **Actions → Build APK → Run workflow**, select the branch, and start the build. Pull requests targeting `main` also run this workflow; ordinary pushes and tags do not automatically build or publish a release.
+Open **Actions → Build APK → Run workflow**, select the branch, and start the build. Pull requests targeting `main` also run this workflow. Ordinary pushes and tags do not automatically build or publish a release.
 
-The workflow runs JVM tests and Android lint, builds the app and instrumentation-test APKs, and uploads the app as the **wiprober-debug-apk** artifact. Download that artifact from the successful run and extract **WiProber-debug.apk**. It includes the source commit, APK metadata, and a SHA-256 checksum. Artifacts are retained for 30 days; device tests and the external customer ESX fixture are not run on GitHub.
+The workflow runs JVM tests and Android lint, builds the app and instrumentation-test APKs, and uploads the **wiprober-debug-apk** artifact for 30 days. It contains **WiProber-debug.apk**, the source commit, APK metadata, and a SHA-256 checksum. Device tests and the external customer ESX fixture run locally.
 
-This is a debug-signed APK (`com.example.wiprober.debug`), not a production-signed release. GitHub runners may generate different debug keys between builds, so an existing debug installation may not accept an update. Export your projects before uninstalling: uninstalling removes app-owned projects and their source archives.
+The debug APK uses a separate package (`com.example.wiprober.debug`). GitHub runners may generate different debug keys between builds, so an existing debug installation may reject an update. Export your projects before uninstalling the app. Uninstalling removes app-owned projects and their source archives.
+
+Manual builds on `main` also retain **wiprober-unsigned-release-apk** for seven days so maintainers can verify and sign it locally. To install the signed app, download the APK from [GitHub Releases](https://github.com/htechno/WiProber/releases/latest).
 
 ## How to Use
 
